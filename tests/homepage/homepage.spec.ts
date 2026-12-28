@@ -1,58 +1,60 @@
 import { expect, test } from '@playwright/test'
 
-test.describe('Badminton App Tests', () => {
-  test('homepage loads correctly with VNB V200 Blue product', async ({
-    page,
-  }) => {
-    // Navigate to homepage
-    await page.goto('/')
+const product = {
+  id: 'night-match-racket',
+  product_name: 'Night Match Test Racket',
+  image_url: '/court/rackets.webp',
+  price: 89,
+  product_type: 'racket',
+}
 
-    // Wait for page to load (10 seconds)
-    await page.waitForTimeout(10000)
+test('home highlights equipment and offers a keyboard-accessible search', async ({
+  page,
+}) => {
+  await page.route('**/products?search=*', (route) =>
+    route.fulfill({
+      json: [product],
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  await page.goto('/')
+  await expect(
+    page.getByRole('heading', { name: 'Own the next point.' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Shop rackets', exact: true }),
+  ).toHaveAttribute('href', '/racket')
 
-    // Verify the specific product text exists
-    const productTitle = page.locator(
-      '#__next > div > div > main > section > main > div > div:nth-child(4) > div:nth-child(1) > div > div.grid.w-full.gap-4.grid-cols-1.md\\:grid-cols-2.sm\\:grid-cols-1.lg\\:grid-cols-3.xl\\:grid-cols-4.items-center > div:nth-child(2) > div.relative.flex.w-full.p-3.flex-auto.flex-col.place-content-inherit.align-items-inherit.break-words.text-left.overflow-y-auto.subpixel-antialiased.gap-2.pb-0.h-min > h5',
-    )
+  const trigger = page.getByRole('button', { name: 'Search products' })
+  await trigger.click()
+  const input = page.getByRole('searchbox')
+  await expect(input).toBeFocused()
+  await input.fill('Night Match')
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('link', { name: /Night Match Test Racket/ }),
+  ).toHaveAttribute('href', '/racket/night-match-racket')
+  await input.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
 
-    await expect(productTitle).toHaveText('VNB V200 Blue')
-
-    console.log('✓ Homepage loaded successfully with VNB V200 Blue product')
-  })
-
-  test('search function works and navigates to product page', async ({
-    page,
-  }) => {
-    // Navigate to homepage
-    await page.goto('/')
-
-    // Wait for page to load
-    await page.waitForTimeout(10000)
-
-    // Locate the search input and type "VNB"
-    const searchInput = page.getByPlaceholder('Search')
-    await searchInput.fill('VNB')
-
-    // Wait a bit for search results to appear
-    await page.waitForTimeout(1000)
-
-    // Click on the first search result
-    const searchResultLink = page.locator(
-      '#__next > div > div > nav > header > ul.flex.h-full.flex-row.flex-nowrap.items-center.data-\\[justify\\=start\\]\\:justify-start.data-\\[justify\\=start\\]\\:flex-grow.data-\\[justify\\=start\\]\\:basis-0.data-\\[justify\\=center\\]\\:justify-center.data-\\[justify\\=end\\]\\:justify-end.data-\\[justify\\=end\\]\\:flex-grow.data-\\[justify\\=end\\]\\:basis-0.gap-2.xl\\:flex.lg\\:flex.md\\:hidden.min-\\[20px\\]\\:hidden.sm\\:hidden > li:nth-child(6) > div > ul > li:nth-child(1) > a',
-    )
-    await searchResultLink.click()
-
-    // Wait for navigation to complete
-    await page.waitForTimeout(10000)
-
-    // Verify the product title on the product page
-    const productPageTitle = page.locator(
-      '#__next > div > div > main > section > div > div > div.flex.flex-col.xl\\:flex-row.lg\\:flex-row.md\\:flex-col.sm\\:flex-col.gap-9 > div.flex.flex-col.gap-2 > h1',
-    )
-    await expect(productPageTitle).toHaveText('VNB TC88C')
-
-    console.log(
-      '✓ Search function works and navigated to VNB TC88C product page',
-    )
-  })
+test('mobile reduced motion keeps the hero action visible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(
+    page.getByRole('link', { name: 'Shop rackets', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replay intro' })).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  )
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  await expect(
+    page.getByRole('navigation', { name: 'Mobile navigation' }),
+  ).toBeVisible()
 })

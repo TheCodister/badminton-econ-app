@@ -1,0 +1,27 @@
+name: Catalog discovery
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 23 * * *'
+
+permissions: {}
+
+concurrency:
+  group: catalog-discovery
+
+jobs:
+  scan:
+    if: vars.CATALOG_DISCOVERY_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Scan Yonex rackets
+        env:
+          DISCOVERY_URL: ${{ vars.CATALOG_DISCOVERY_URL }}
+          DISCOVERY_SECRET: ${{ secrets.CATALOG_SCAN_SECRET }}
+        run: |
+          test -n "$DISCOVERY_SECRET"
+          curl --proto '=https' --silent --show-error --fail --max-time 40 \
+            --request POST --header "Authorization: Bearer $DISCOVERY_SECRET" \
+            "${DISCOVERY_URL%/}/discovery/scan"

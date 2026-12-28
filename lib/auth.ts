@@ -26,7 +26,6 @@ export const authConfig: NextAuthOptions = {
       },
       async authorize(credentials) {
         try {
-          console.log('Attempting to login with credentials:', credentials)
 
           const res = await fetch(`${BACKEND_URL}/auth/login`, {
             method: 'POST',
@@ -43,7 +42,6 @@ export const authConfig: NextAuthOptions = {
           }
 
           const user = await res.json()
-          console.log('Backend user response:', user)
 
           // Return user object if response is valid
           if (user && user.username && user.mail) {
@@ -56,7 +54,6 @@ export const authConfig: NextAuthOptions = {
               token: user.access_token, // Ensure this is correct
             }
           } else {
-            console.error('Invalid response structure:', user)
             throw new Error('Invalid user data')
           }
         } catch (error) {

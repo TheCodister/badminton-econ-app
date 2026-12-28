@@ -1,91 +1,107 @@
-import GoogleIcon from '@/icons/GoogleIcon'
-import { handleLogin } from '@/lib/nestauth'
-import { Button } from '@heroui/button'
-import { Input } from '@heroui/input'
-import { Link } from '@heroui/link'
-import { GitHubLogoIcon } from '@radix-ui/react-icons'
+import { Github } from 'lucide-react'
 import { signIn, signOut, useSession } from 'next-auth/react'
+import Head from 'next/head'
+import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 
-export default function LoginPage() {
-  const { data: session } = useSession()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const router = useRouter()
-
-  const login = async () => {
-    await handleLogin(email, password)
+export default function Login() {
+  const { data: session, status } = useSession()
+  const { query, push } = useRouter()
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const destination =
+    typeof query.next === 'string' &&
+    ['/chat', '/admin', '/admin/imports', '/cart'].includes(query.next)
+      ? query.next
+      : '/profile'
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setError('')
+    setPending(true)
+    try {
+      const response = await signIn('credentials', {
+        redirect: false,
+        email: String(form.get('email')).trim(),
+        password: form.get('password'),
+      })
+      if (response?.ok && !response.error) await push(destination)
+      else
+        setError(
+          response?.error === 'CredentialsSignin'
+            ? 'Email or password is incorrect.'
+            : 'Could not sign in. Try again.',
+        )
+    } catch {
+      setError('Could not reach the sign-in service.')
+    } finally {
+      setPending(false)
+    }
   }
-  const to_signup = async () => {
-    router.push('/register')
-  }
-
-  // if (session) {
-  //   router.push('/')
-  // }
-
   return (
-    <div className="flex flex-col gap-5 p-5 items-center justify-center border-solid border-2 rounded-xl">
-      <h1>{session ? 'Welcome Back!' : 'Login'}</h1>
-      {!session ? (
+    <div className="page-shell work-page sign-in-page">
+      <Head>
+        <title>Sign in | BMB</title>
+      </Head>
+      <h1 className="display">{session ? 'My account' : 'Sign in'}</h1>
+      {status === 'loading' ? (
+        <div
+          role="status"
+          aria-label="Checking session"
+          className="loading-bar"
+        />
+      ) : session ? (
+        <div className="form-stack mt-6">
+          <Link className="button primary" href={destination}>
+            Continue
+          </Link>
+          <button className="button outline" onClick={() => signOut()}>
+            Sign out
+          </button>
+        </div>
+      ) : (
         <>
-          {/* Normal login form */}
-          <Input
-            className="xl:w-[30vw] lg:w-auto md:w-auto sm:w-auto"
-            size="lg"
-            placeholder="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <Input
-            className="xl:w-[30vw] lg:w-auto md:w-auto sm:w-auto katalon-excluded"
-            size="lg"
-            placeholder="Password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <div className="flex gap-2">
-            <Button size="lg" color="primary" onPress={login}>
-              Login
-            </Button>
-            <Button size="lg" onPress={to_signup}>
-              Sign up
-            </Button>
-          </div>
-          <p>Or login with:</p>
-          {/* OAuth login buttons */}
-          <div className="flex gap-2">
-            <Button
-              startContent={<GoogleIcon width={16} />}
-              variant="bordered"
-              size="lg"
-              onPress={() => signIn('google')}
+          <form className="form-stack mt-6" onSubmit={submit}>
+            <label className="field">
+              Email
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+            <label className="field">
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button type="submit" className="button primary" disabled={pending}>
+              {pending ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+          <div className="social-actions my-5">
+            <button
+              className="button outline"
+              onClick={() => signIn('google', { callbackUrl: destination })}
             >
               Google
-            </Button>
-            <Button
-              startContent={<GitHubLogoIcon />}
-              variant="bordered"
-              size="lg"
-              onPress={() => signIn('github')}
+            </button>
+            <button
+              className="button outline"
+              onClick={() => signIn('github', { callbackUrl: destination })}
             >
-              GitHub
-            </Button>
+              <Github size={17} /> GitHub
+            </button>
           </div>
-          <Link className="self-end" href="/">
-            Forgot password?
-          </Link>
+          <p>
+            New to BMB?{' '}
+            <Link className="text-link" href="/register">
+              Create an account
+            </Link>
+          </p>
         </>
-      ) : (
-        <div className="flex flex-col items-center gap-5">
-          <p>You are logged in!</p>
-          <Button size="lg" color="danger" onPress={() => signOut()}>
-            Logout
-          </Button>
-        </div>
       )}
     </div>
   )

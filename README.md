@@ -1,6 +1,6 @@
 # Badminton E-Commerce App
 
-A full-stack badminton equipment e-commerce platform built with **Next.js (Pages Router)**, **HeroUI**, and a **NestJS/Express backend**. The app features AI-powered product recommendations via Google Gemini, OAuth authentication, shopping cart management, and multi-category product browsing with advanced filters.
+A full-stack badminton equipment e-commerce platform built with **Next.js (Pages Router)**, **Tailwind CSS**, and an **Express backend**. The app features AI-powered product recommendations via Google Gemini, OAuth authentication, shopping cart management, and multi-category product browsing with advanced filters.
 
 ---
 
@@ -29,7 +29,7 @@ A full-stack badminton equipment e-commerce platform built with **Next.js (Pages
 - **AI-Powered Chat Assistant** — Conversational product recommender powered by Google Gemini with structured tool calls to the backend
 - **Authentication** — Credentials login + Google & GitHub OAuth via NextAuth.js
 - **Shopping Cart & Checkout** — Add/remove/update cart items; checkout flow with order summary and shipping input
-- **Dark Mode** — Full light/dark theme support via `next-themes` and HeroUI
+- **Night Match** — Original badminton photography, replayable hero motion and reduced-motion support
 - **Persistent Cart Selection** — Selected checkout items survive page refreshes via `zustand` + `localStorage`
 - **Responsive Design** — Mobile-first layouts, drawer-based filters on small screens
 
@@ -43,10 +43,9 @@ A full-stack badminton equipment e-commerce platform built with **Next.js (Pages
 |---|---|---|
 | Framework | Next.js (Pages Router) | 16.1.1 |
 | Language | TypeScript | 5.9.3 |
-| UI Components | HeroUI (fork of NextUI) | 2.7.8 |
+| UI Components | Native HTML with shared React components | — |
 | Styling | Tailwind CSS v4 | 4.1.18 |
 | Animations | Framer Motion | 12.12.1 |
-| Theme | next-themes | 0.2.1 |
 | Data Fetching | TanStack React Query | 5.76.1 |
 | HTTP Client | Axios | 1.7.7 |
 | Global State | Zustand | 5.0.3 |
@@ -69,7 +68,7 @@ A full-stack badminton equipment e-commerce platform built with **Next.js (Pages
 ┌──────────────────────────────────────────────────┐
 │                   Browser (Client)               │
 │  Pages Router  ──  React Query  ──  Zustand      │
-│  Context API   ──  HeroUI       ──  Tailwind CSS  │
+│  Context API   ──  React        ──  Tailwind CSS  │
 └───────────────────────┬──────────────────────────┘
                         │  HTTP / Fetch
            ┌────────────▼────────────┐
@@ -162,14 +161,14 @@ badminton-econ-app/
 │
 ├── lib/
 │   ├── auth.ts                 # NextAuth config (providers, callbacks)
-│   └── nestauth.ts             # login() / register() helpers
+│   └── nestauth.ts             # registration helper
 │
 ├── constants/                  # Shared constants (BACKEND_URL, categories, etc.)
 ├── types/                      # TypeScript types / Zod schemas
 ├── utils/                      # Helper functions
 ├── layouts/                    # Page layout wrappers
 ├── icons/                      # SVG icon components
-├── styles/globals.css          # Tailwind base styles + HeroUI theme vars
+├── styles/globals.css          # Tailwind base, visual tokens and motion
 │
 ├── backend/                    # Backend submodule (Express/NestJS)
 ├── .husky/                     # Git hooks (pre-commit lint, commitlint)
@@ -287,7 +286,7 @@ interface SelectedCartState {
 
 ```
 User submits form
-  → lib/nestauth.ts login()
+  → NextAuth credentials provider
     → POST /auth/login { mail, password }
       → Backend returns { user, access_token }
         → NextAuth JWT callback stores { id, email, name, accessToken }
@@ -307,7 +306,7 @@ session.user = {
 
 **Key files:**
 - `lib/auth.ts` — Provider config, JWT & session callbacks
-- `lib/nestauth.ts` — `login()` and `register()` fetch wrappers
+- `lib/nestauth.ts` — Express registration helper
 - `pages/api/auth/[...nextauth].ts` — Route handler
 
 ---
@@ -377,32 +376,9 @@ Tool schemas are defined with Zod and converted to JSON Schema for the model. Th
 
 ## Styling System
 
-**Tailwind CSS v4** with a custom HeroUI theme.
+The [Night Match design](DESIGN.md) uses Tailwind CSS v4 and native controls. The shared shell, catalog and feedback components live in `components/store/`. Campaign photography and the self-hosted Anton and Public Sans fonts live in `public/court/`.
 
-### Color Palette
-
-| Token | Light Mode | Dark Mode |
-|---|---|---|
-| Background | `#f6f1eb` (warm cream) | `#111a15` (deep forest) |
-| Primary | `#3f8066` (forest green) | `#4fa882` |
-| Secondary | `#ddc1a2` (sandy tan) | `#c4a07e` |
-
-### Typography
-
-Font family: **Montserrat** (loaded via CSS variable from Google Fonts)
-
-### Responsive Breakpoints (standard Tailwind)
-
-| Prefix | Min-width |
-|---|---|
-| `sm` | 640px |
-| `md` | 768px |
-| `lg` | 1024px |
-| `xl` | 1280px |
-
-Product grids adapt from 1 column (mobile) to 4 columns (desktop). Sidebar filters collapse into a Drawer on mobile.
-
----
+The hero plays once on entry and can be replayed manually. When reduced motion is enabled, the first frame presents the finished composition and the replay control is hidden.
 
 ## Environment Variables
 
