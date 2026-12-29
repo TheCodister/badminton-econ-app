@@ -121,7 +121,7 @@ export function CatalogPage({ category }: { category: Category }) {
             ))}
           </div>
           {!!Object.keys(filters).length && (
-            <button className="button outline" onClick={() => navigate({})}>
+            <button className="button secondary" onClick={() => navigate({})}>
               Clear filters
             </button>
           )}
@@ -132,7 +132,7 @@ export function CatalogPage({ category }: { category: Category }) {
               {query.data ? `${query.data.total} products` : 'Catalog'}
             </p>
             <button
-              className="button outline filters-toggle"
+              className="button secondary filters-toggle"
               aria-expanded={filtersOpen}
               aria-controls="catalog-filters"
               onClick={() => setFiltersOpen((open) => !open)}
@@ -165,7 +165,7 @@ export function CatalogPage({ category }: { category: Category }) {
             <div className="shop-state">
               <p>Could not load the catalog.</p>
               <button
-                className="button outline"
+                className="button secondary"
                 onClick={() => query.refetch()}
               >
                 Try again
@@ -176,7 +176,7 @@ export function CatalogPage({ category }: { category: Category }) {
             <div className="shop-state">
               <p>No products match this selection.</p>
               {!!Object.keys(filters).length && (
-                <button className="button outline" onClick={() => navigate({})}>
+                <button className="button secondary" onClick={() => navigate({})}>
                   Clear filters
                 </button>
               )}
@@ -198,7 +198,7 @@ export function CatalogPage({ category }: { category: Category }) {
             <nav className="pagination" aria-label="Catalog pages">
               <button
                 type="button"
-                className="button outline"
+                className="button secondary"
                 disabled={page <= 1}
                 onClick={() => navigate({ ...filters, page: page - 1 })}
               >
@@ -209,7 +209,7 @@ export function CatalogPage({ category }: { category: Category }) {
               </span>
               <button
                 type="button"
-                className="button outline"
+                className="button secondary"
                 disabled={page >= pages}
                 onClick={() => navigate({ ...filters, page: page + 1 })}
               >
@@ -298,7 +298,7 @@ export function DetailPage({ category }: { category: Category }) {
       {query.isError && (
         <div className="shop-state">
           <p>Could not load this product.</p>
-          <Link className="button outline" href={`/${category}`}>
+          <Link className="button secondary" href={`/${category}`}>
             Back to {meta.label.toLowerCase()}
           </Link>
         </div>
@@ -367,7 +367,7 @@ export function DetailPage({ category }: { category: Category }) {
               )}
               <button
                 type="button"
-                className="button outline"
+                className="button secondary"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(location.href)

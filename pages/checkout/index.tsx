@@ -21,7 +21,7 @@ export default function Checkout() {
       {!checkoutItems.length ? (
         <div className="shop-state mt-5">
           <p>Select items in your bag to review checkout.</p>
-          <Link href="/cart" className="button outline">
+          <Link href="/cart" className="button secondary">
             Back to bag
           </Link>
         </div>
@@ -77,7 +77,7 @@ export default function Checkout() {
               <span>{money(getCheckoutTotal())}</span>
             </p>
             <p className="muted">Order placement is currently unavailable.</p>
-            <Link href="/cart" className="button outline">
+            <Link href="/cart" className="button secondary">
               Return to bag
             </Link>
           </aside>

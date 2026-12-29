@@ -116,7 +116,7 @@ function GearShortcuts() {
         <div className="gear-options">
           {['38', '39', '40', '41', '42', '43', '44'].map((size) => (
             <Link
-              className="button outline"
+              className="button secondary"
               key={size}
               href={`/shoes?available_size=EU+${size}`}
             >
@@ -135,13 +135,13 @@ function GearShortcuts() {
         <p>Browse by material or see the full range.</p>
         <div className="gear-options">
           <Link
-            className="button outline"
+            className="button secondary"
             href="/shuttlecock?shuttle_type=Feather"
           >
             Feather
           </Link>
           <Link
-            className="button outline"
+            className="button secondary"
             href="/shuttlecock?shuttle_type=Nylon"
           >
             Nylon

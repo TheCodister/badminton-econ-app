@@ -120,7 +120,7 @@ export default function CartPage() {
       ) : cart.isError ? (
         <div className="shop-state mt-5">
           <p>Could not load your bag.</p>
-          <button className="button outline" onClick={() => cart.refetch()}>
+          <button className="button secondary" onClick={() => cart.refetch()}>
             Try again
           </button>
         </div>

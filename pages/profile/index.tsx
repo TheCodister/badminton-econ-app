@@ -41,7 +41,7 @@ export default function Profile() {
               View bag
             </Link>
             <button
-              className="button outline"
+              className="button secondary"
               onClick={() => {
                 clearCheckoutItems()
                 void signOut({ callbackUrl: '/' })

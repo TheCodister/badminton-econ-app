@@ -65,7 +65,7 @@ export default function AdminDashboard() {
                 Review imports <ArrowUpRight size={17} />
               </Link>
               <button
-                className="button outline"
+                className="button secondary"
                 onClick={() => scan.mutate()}
                 disabled={scan.isPending}
               >

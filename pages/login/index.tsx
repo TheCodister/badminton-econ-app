@@ -1,6 +1,7 @@
-import { Github } from 'lucide-react'
+import { AuthLayout } from '@/components/store/AuthLayout'
+import GoogleIcon from '@/icons/GoogleIcon'
+import { ArrowRight, Github } from 'lucide-react'
 import { signIn, signOut, useSession } from 'next-auth/react'
-import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState, type FormEvent } from 'react'
@@ -40,11 +41,20 @@ export default function Login() {
     }
   }
   return (
-    <div className="page-shell work-page sign-in-page">
-      <Head>
-        <title>Sign in | BMB</title>
-      </Head>
-      <h1 className="display">{session ? 'My account' : 'Sign in'}</h1>
+    <AuthLayout
+      title={session ? 'My account' : 'Sign in'}
+      heading={session ? 'My account' : 'Sign in'}
+      footer={
+        status === 'unauthenticated' && (
+          <>
+            New to BMB?{' '}
+            <Link className="text-link" href="/register">
+              Create an account
+            </Link>
+          </>
+        )
+      }
+    >
       {status === 'loading' ? (
         <div
           role="status"
@@ -52,17 +62,17 @@ export default function Login() {
           className="loading-bar"
         />
       ) : session ? (
-        <div className="form-stack mt-6">
+        <div className="auth-form">
           <Link className="button primary" href={destination}>
-            Continue
+            Continue <ArrowRight size={18} aria-hidden />
           </Link>
-          <button className="button outline" onClick={() => signOut()}>
+          <button className="button secondary" onClick={() => signOut()}>
             Sign out
           </button>
         </div>
       ) : (
         <>
-          <form className="form-stack mt-6" onSubmit={submit}>
+          <form className="auth-form" onSubmit={submit}>
             <label className="field">
               Email
               <input name="email" type="email" autoComplete="email" required />
@@ -76,33 +86,35 @@ export default function Login() {
                 required
               />
             </label>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
             <button type="submit" className="button primary" disabled={pending}>
               {pending ? 'Signing in…' : 'Sign in'}
+              <ArrowRight size={18} aria-hidden />
             </button>
           </form>
-          <div className="social-actions my-5">
+          <div className="auth-divider">Or sign in with</div>
+          <div className="auth-providers">
             <button
-              className="button outline"
+              className="button secondary"
+              disabled={pending}
               onClick={() => signIn('google', { callbackUrl: destination })}
             >
-              Google
+              <GoogleIcon width={18} height={18} aria-hidden /> Google
             </button>
             <button
-              className="button outline"
+              className="button secondary"
+              disabled={pending}
               onClick={() => signIn('github', { callbackUrl: destination })}
             >
-              <Github size={17} /> GitHub
+              <Github size={18} aria-hidden /> GitHub
             </button>
           </div>
-          <p>
-            New to BMB?{' '}
-            <Link className="text-link" href="/register">
-              Create an account
-            </Link>
-          </p>
         </>
       )}
-    </div>
+    </AuthLayout>
   )
 }

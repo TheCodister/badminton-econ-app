@@ -84,7 +84,7 @@ export default function CatalogImports() {
                       : 'Publish as Coming Soon'}
                   </button>
                   <button
-                    className="button outline"
+                    className="button secondary"
                     disabled={review.isPending}
                     onClick={() =>
                       review.mutate({
@@ -100,7 +100,7 @@ export default function CatalogImports() {
               )}
               {row.publication && (
                 <button
-                  className="button outline"
+                  className="button secondary"
                   disabled={review.isPending}
                   onClick={() =>
                     review.mutate({

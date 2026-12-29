@@ -209,7 +209,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               ({ href, label }) => (
                 <Link
                   key={href}
-                  className="button outline justify-start"
+                  className="button secondary justify-start"
                   href={href}
                   onClick={close}
                 >

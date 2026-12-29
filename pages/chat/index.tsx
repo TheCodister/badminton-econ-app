@@ -57,7 +57,7 @@ export default function Chat() {
                 ].map((prompt) => (
                   <button
                     key={prompt}
-                    className="button outline"
+                    className="button secondary"
                     type="button"
                     onClick={() => setInput(prompt)}
                   >
