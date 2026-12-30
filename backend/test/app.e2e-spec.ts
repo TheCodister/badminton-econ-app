@@ -1,24 +1,46 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
-import { AppModule } from './../src/app.module';
+import { INestApplication } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { AppModule } from '../src/app.module'
+import { PrismaService } from '../prisma/prisma.service'
+import * as request from 'supertest'
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication;
+describe('Catalog discovery routes', () => {
+  let app: INestApplication
+  const prisma = {
+    discoveryListing: { findMany: jest.fn().mockResolvedValue([]) },
+  }
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile()
+    app = module.createNestApplication()
+    await app.init()
+  })
 
-    app = moduleFixture.createNestApplication();
-    await app.init();
-  });
+  afterAll(async () => {
+    await app?.close()
+  })
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
-  });
-});
+  it('reads only published listings on the public route', async () => {
+    await request(app.getHttpServer())
+      .get('/discovery/published')
+      .expect(200, [])
+    expect(prisma.discoveryListing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { publishedAt: { not: null } },
+        take: 8,
+      }),
+    )
+  })
+
+  it('rejects anonymous review, publishing and schedule requests', async () => {
+    await request(app.getHttpServer()).get('/discovery/review').expect(401)
+    await request(app.getHttpServer())
+      .patch('/discovery/review/1')
+      .send({ revision: 1, action: 'publish' })
+      .expect(401)
+    await request(app.getHttpServer()).post('/discovery/scan').expect(401)
+  })
+})

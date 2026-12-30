@@ -214,3 +214,25 @@ model Shuttlecock {
 
   @@map("shuttlecocks")
 }
+model DiscoveryListing {
+  id            String    @id
+  snapshot      Json
+  revision      Int       @default(1)
+  firstSeenAt   DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  reviewedAt    DateTime?
+  reviewedBy    String?
+  publication   Json?
+  publishedAt   DateTime?
+  @@index([publishedAt, id])
+}
+
+model DiscoveryRun {
+  id         Int      @id @default(autoincrement())
+  startedAt  DateTime
+  finishedAt DateTime @default(now())
+  created    Int      @default(0)
+  changed    Int      @default(0)
+  rejected   Int      @default(0)
+  error      String?
+}

@@ -18,12 +18,13 @@ async function bootstrap() {
   app.enableCors({
     origin: [
       'http://localhost:3000',
+      ...(process.env.STOREFRONT_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
       'https://badminton-econ-app.vercel.app',
       'https://badminton-econ-app-nkv4.vercel.app',
     ], // Allowed origins
     credentials: true,
   })
 
-  await app.listen(3001)
+  await app.listen(process.env.PORT || 3001)
 }
 bootstrap()

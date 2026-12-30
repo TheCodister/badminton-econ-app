@@ -1,11 +1,13 @@
 import { CacheModule } from '@nestjs/cache-manager'
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
-import { PrismaModule } from 'prisma/prisma.module'
+import { PrismaModule } from '../prisma/prisma.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { ShoppingCartModule } from './modules/cart/cart.module'
 import { ProductModule } from './modules/products/product.module'
 import { RacketsModule } from './modules/products/rackets/rackets.module'
+
+import { DiscoveryModule } from './modules/discovery/discovery.module'
 
 @Module({
   imports: [
@@ -21,6 +23,7 @@ import { RacketsModule } from './modules/products/rackets/rackets.module'
     AuthModule,
     ShoppingCartModule,
     ProductModule,
+    DiscoveryModule,
   ],
 })
 export class AppModule {}

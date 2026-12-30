@@ -7,7 +7,6 @@ export class AuthController {
 
   @Post('login')
   async login(@Body() body: { mail: string; password: string }) {
-    console.log(body)
     return this.authService.login(body.mail, body.password)
   }
 
