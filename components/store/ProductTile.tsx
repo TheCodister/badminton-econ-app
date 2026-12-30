@@ -1,13 +1,14 @@
 import { Package } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { WishlistButton } from './WishlistButton'
 import {
   brandName,
   money,
   productHref,
   type CatalogProduct,
   type Category,
-} from './catalog'
+} from '@/lib/catalog'
 
 export function ProductImage({
   product,
@@ -41,10 +42,12 @@ export function ProductTile({
   product,
   category,
   spec,
+  action,
 }: {
   product: CatalogProduct
   category: Category
   spec?: string
+  action?: ReactNode
 }) {
   return (
     <article className="product-tile">
@@ -61,6 +64,13 @@ export function ProductTile({
           <strong>{money(product.price)}</strong>
         </div>
       </Link>
+      {action ?? (
+        <WishlistButton
+          item={{ category, id: product.id }}
+          name={product.product_name}
+          compact
+        />
+      )}
     </article>
   )
 }

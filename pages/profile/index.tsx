@@ -1,11 +1,11 @@
-import { useCheckout } from '@/context/CheckoutContext'
+import { useCheckoutSelection } from '@/stores/useCheckoutSelection'
 import { signOut, useSession } from 'next-auth/react'
 import Head from 'next/head'
 import Link from 'next/link'
 
 export default function Profile() {
   const { data: session, status } = useSession()
-  const { clearCheckoutItems } = useCheckout()
+  const clearCheckoutSelection = useCheckoutSelection((state) => state.clear)
   return (
     <div className="page-shell work-page">
       <Head>
@@ -37,13 +37,16 @@ export default function Profile() {
             aria-label="Account actions"
             className="flex flex-wrap gap-3 self-start"
           >
+            <Link className="button secondary" href="/orders">
+              My orders
+            </Link>
             <Link className="button primary" href="/cart">
               View bag
             </Link>
             <button
               className="button secondary"
               onClick={() => {
-                clearCheckoutItems()
+                clearCheckoutSelection(session.user.id)
                 void signOut({ callbackUrl: '/' })
               }}
             >

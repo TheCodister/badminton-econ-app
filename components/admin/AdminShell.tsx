@@ -13,8 +13,7 @@ export function AdminShell({
 }) {
   const { data: session, status } = useSession()
   const router = useRouter()
-  const destination =
-    router.pathname === '/admin/imports' ? '/admin/imports' : '/admin'
+  const destination = router.pathname
   return (
     <div className="page-shell work-page">
       <Head>
@@ -35,6 +34,20 @@ export function AdminShell({
             aria-current={destination === '/admin/imports' ? 'page' : undefined}
           >
             Catalog imports
+          </Link>
+          <Link
+            href="/admin/inventory"
+            aria-current={
+              destination === '/admin/inventory' ? 'page' : undefined
+            }
+          >
+            Inventory
+          </Link>
+          <Link
+            href="/admin/orders"
+            aria-current={destination === '/admin/orders' ? 'page' : undefined}
+          >
+            Orders
           </Link>
         </nav>
         <section className="admin-content">

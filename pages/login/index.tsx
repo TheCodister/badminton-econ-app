@@ -13,7 +13,16 @@ export default function Login() {
   const [pending, setPending] = useState(false)
   const destination =
     typeof query.next === 'string' &&
-    ['/chat', '/admin', '/admin/imports', '/cart'].includes(query.next)
+    [
+      '/chat',
+      '/admin',
+      '/admin/imports',
+      '/admin/orders',
+      '/admin/inventory',
+      '/orders',
+      '/cart',
+      '/checkout',
+    ].includes(query.next)
       ? query.next
       : '/profile'
   async function submit(event: FormEvent<HTMLFormElement>) {

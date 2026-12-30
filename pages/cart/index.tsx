@@ -1,36 +1,54 @@
-import { money } from '@/components/store/catalog'
+import { money } from '@/lib/catalog'
 import { useToast } from '@/components/store/Toast'
-import { useCheckout } from '@/context/CheckoutContext'
-import { useGetCart } from '@/hooks/useGetCart'
-import { useRemoveCart } from '@/hooks/useRemoveCart'
-import { useUpdateCartQuantity } from '@/hooks/useUpdateCartQuantity'
-import type { ProductItem } from '@/types/schema/schema'
+import { useGetCart, useChangeBag } from '@/hooks/useBag'
+import {
+  cartSubtotal,
+  selectedCartLines,
+  type CartLine as BagLine,
+} from '@/lib/cart'
+import {
+  useCheckoutSelection,
+  useSelectedCartLineIds,
+} from '@/stores/useCheckoutSelection'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import Head from 'next/head'
 import Link from 'next/link'
 
-type CartItem = { item_id: string; product: ProductItem; quantity: number }
-
-function CartLine({ item, customer }: { item: CartItem; customer: string }) {
+function CartLine({
+  item,
+  customer,
+  selected,
+}: {
+  item: BagLine
+  customer: string
+  selected: boolean
+}) {
   const { product, quantity } = item
-  const { addCheckoutItem, removeCheckoutItem, isInCheckout } = useCheckout()
-  const update = useUpdateCartQuantity()
-  const remove = useRemoveCart()
+  const setSelected = useCheckoutSelection((state) => state.setSelected)
+  const change = useChangeBag(customer)
   const toast = useToast()
-  const selected = isInCheckout(product.id)
-  const busy = update.isPending || remove.isPending
+  const busy = change.isPending
 
   function adjust(next: number) {
-    update.mutate(
-      { customerId: customer, productId: product.id, quantity: next },
-      {
-        onSuccess: () => {
-          if (selected) addCheckoutItem(product, next)
-        },
-        onError: () => toast('Could not update quantity', 'error'),
-      },
+    change.mutate(
+      { method: 'PATCH', lineId: item.item_id, quantity: next },
+      { onError: (error) => toast(error.message, 'error') },
     )
+  }
+
+  async function removeLine() {
+    try {
+      await change.mutateAsync({ method: 'DELETE', lineId: item.item_id })
+      setSelected({
+        customerId: customer,
+        lineId: item.item_id,
+        selected: false,
+      })
+      toast('Removed from your bag')
+    } catch {
+      toast('Could not remove this product', 'error')
+    }
   }
 
   return (
@@ -41,15 +59,25 @@ function CartLine({ item, customer }: { item: CartItem; customer: string }) {
         checked={selected}
         disabled={busy}
         onChange={(event) =>
-          event.target.checked
-            ? addCheckoutItem(product, quantity)
-            : removeCheckoutItem(product.id)
+          setSelected({
+            customerId: customer,
+            lineId: item.item_id,
+            selected: event.target.checked,
+          })
         }
       />
       {product.image_url ? <img src={product.image_url} alt="" /> : <span />}
       <div>
         <h2 className="font-bold">{product.product_name}</h2>
-        <p className="muted">{money(product.price)}</p>
+        <p className="muted">
+          {item.option && item.option + ' · '}
+          {money(product.price)}
+        </p>
+        {item.available !== undefined && quantity > item.available && (
+          <p role="alert">
+            Only {item.available} in stock. Update or remove this item.
+          </p>
+        )}
         <div className="cart-line-actions">
           <button
             aria-label="Decrease quantity"
@@ -61,7 +89,7 @@ function CartLine({ item, customer }: { item: CartItem; customer: string }) {
           <span aria-label="Quantity">{quantity}</span>
           <button
             aria-label="Increase quantity"
-            disabled={busy}
+            disabled={busy || quantity >= (item.available ?? 999)}
             onClick={() => adjust(quantity + 1)}
           >
             <Plus size={15} />
@@ -69,19 +97,7 @@ function CartLine({ item, customer }: { item: CartItem; customer: string }) {
           <button
             aria-label={`Remove ${product.product_name}`}
             disabled={busy}
-            onClick={() =>
-              remove.mutate(
-                { userId: customer, productId: product.id },
-                {
-                  onSuccess: () => {
-                    removeCheckoutItem(product.id)
-                    toast('Removed from your bag')
-                  },
-                  onError: () =>
-                    toast('Could not remove this product', 'error'),
-                },
-              )
-            }
+            onClick={removeLine}
           >
             <Trash2 size={15} />
           </button>
@@ -95,13 +111,9 @@ export default function CartPage() {
   const { data: session, status } = useSession()
   const customer = session?.user.id ?? ''
   const cart = useGetCart(customer)
-  const { isInCheckout } = useCheckout()
-  const items: CartItem[] = cart.data?.cart_items ?? []
-  const selected = items.filter(({ product }) => isInCheckout(product.id))
-  const subtotal = selected.reduce(
-    (total, { product, quantity }) => total + Number(product.price) * quantity,
-    0,
-  )
+  const selectedIds = useSelectedCartLineIds(customer)
+  const items = cart.data?.cart_items ?? []
+  const selected = selectedCartLines(cart.data, selectedIds)
   return (
     <div className="page-shell work-page">
       <Head>
@@ -119,7 +131,10 @@ export default function CartPage() {
         </div>
       ) : cart.isError ? (
         <div className="shop-state mt-5">
-          <p>Could not load your bag.</p>
+          <p>{cart.error.message}</p>
+          <Link className="text-link" href="/profile">
+            My account
+          </Link>
           <button className="button secondary" onClick={() => cart.refetch()}>
             Try again
           </button>
@@ -138,16 +153,24 @@ export default function CartPage() {
               Select the items you want to review at checkout.
             </p>
             {items.map((item) => (
-              <CartLine item={item} customer={customer} key={item.item_id} />
+              <CartLine
+                item={item}
+                customer={customer}
+                selected={selectedIds.includes(item.item_id)}
+                key={item.item_id}
+              />
             ))}
           </div>
           <aside className="panel self-start form-stack">
             <h2 className="text-xl font-bold">Order summary</h2>
             <p className="order-total">
               <span>Selected subtotal</span>
-              <span>{money(subtotal)}</span>
+              <span>{money(cartSubtotal(selected))}</span>
             </p>
-            {selected.length ? (
+            {selected.length &&
+            selected.every(
+              (line) => line.quantity <= (line.available ?? 999),
+            ) ? (
               <Link href="/checkout" className="button primary">
                 Review checkout
               </Link>

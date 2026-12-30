@@ -1,4 +1,4 @@
-import { money, productHref } from '@/components/store/catalog'
+import { money, productHref } from '@/lib/catalog'
 import { useChat } from '@ai-sdk/react'
 import { ArrowUpRight } from 'lucide-react'
 import { useSession } from 'next-auth/react'

@@ -31,7 +31,7 @@ test('a signed-in player can add available gear and review checkout', async ({
       headers,
     }),
   )
-  await page.route('**/shoppingcart/buyer**', (route) => {
+  await page.route('**/api/shop/cart', (route) => {
     if (route.request().method() === 'OPTIONS')
       return route.fulfill({ status: 204, headers })
     if (route.request().method() === 'POST') quantity++

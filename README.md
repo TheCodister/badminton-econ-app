@@ -28,7 +28,10 @@ A full-stack badminton equipment e-commerce platform built with **Next.js (Pages
 - **Multi-Category Product Listings** — Browse rackets, shoes, and shuttlecocks with per-category sidebar filters (brand, weight, balance, stiffness, price range)
 - **AI-Powered Chat Assistant** — Conversational product recommender powered by Google Gemini with structured tool calls to the backend
 - **Authentication** — Credentials login + Google & GitHub OAuth via NextAuth.js
-- **Shopping Cart & Checkout** — Add/remove/update cart items; checkout flow with order summary and shipping input
+- **Shopping Cart & Checkout** — Choose sizes, review delivery costs, and place cash orders when enabled. See [setup and tests](docs/COMMERCE.md).
+- **Compare gear** — Select two or three products in a category, hide matching specs and share the comparison URL.
+- **Recently viewed** — Revisit up to four other products while browsing. Reloading clears the history.
+- **Wishlist** — Save catalog products and revisit them in the same browser
 - **Night Match** — Original badminton photography, replayable hero motion and reduced-motion support
 - **Persistent Cart Selection** — Selected checkout items survive page refreshes via `zustand` + `localStorage`
 - **Responsive Design** — Mobile-first layouts, drawer-based filters on small screens
@@ -55,37 +58,33 @@ A full-stack badminton equipment e-commerce platform built with **Next.js (Pages
 
 ### Backend
 
-- **Runtime:** Node.js (Express/NestJS)
+- **Runtime:** Node.js (Express)
 - **Database:** PostgreSQL via Prisma ORM
 - **Deployment:** Vercel (prod) / `localhost:3001` (dev)
-- **Repo:** included as a `backend/` submodule
+- **Repo:** the live API is maintained in the separate `badminton-econ-app-express-backend` repository. The tracked `backend/` directory is the retired NestJS implementation.
 
 ---
 
 ## Project Architecture
 
-```
-┌──────────────────────────────────────────────────┐
-│                   Browser (Client)               │
-│  Pages Router  ──  React Query  ──  Zustand      │
-│  Context API   ──  React        ──  Tailwind CSS  │
-└───────────────────────┬──────────────────────────┘
-                        │  HTTP / Fetch
-           ┌────────────▼────────────┐
-           │  Next.js API Routes     │
-           │  /api/auth (NextAuth)   │
-           │  /api/chat  (AI SDK)    │
-           └────────────┬────────────┘
-                        │  REST / OAuth
-           ┌────────────▼────────────┐
-           │  Express/NestJS Backend │
-           │  PostgreSQL + Prisma    │
-           └─────────────────────────┘
+```mermaid
+flowchart LR
+    Storefront["Browser · Next.js storefront"] -->|Catalog| Express["Express API"]
+    Storefront -->|Bag and orders| Shop["Next.js /api/shop"]
+    Shop -->|Verified session token| Express
+    Storefront -->|Session and sign-in| Auth["NextAuth"]
+    Storefront -->|Gear advice| Chat["Next.js chat route"]
+    Storefront -->|Wishlist and checkout line IDs| Storage["Browser storage"]
+    Auth -->|Credentials| Express
+    Chat -->|Product lookup| Express
+    Express -->|Prisma| Postgres["PostgreSQL"]
 ```
 
 **Key design decisions:**
 - **Pages Router** over App Router — the project was started before App Router stabilized; all pages live in `pages/`.
-- **Hybrid state management** — React Query owns server state (products, cart), Zustand persists the user's checkout item selections across navigations, and Context API wraps checkout business logic.
+- React Query caches products and carts. Zustand stores wishlist product
+  references and checkout line IDs. See the
+  [storefront ownership and data flow](docs/STOREFRONT_ARCHITECTURE.md).
 - **AI on the server** — The Gemini API key stays on the server; the `/api/chat` route uses Vercel AI SDK streaming with tool calls to the backend's product search endpoints.
 
 ---
@@ -111,11 +110,12 @@ badminton-econ-app/
 │   │   └── [shuttlecockid]/index.tsx
 │   ├── cart/index.tsx
 │   ├── checkout/index.tsx
+│   ├── wishlist/index.tsx
 │   ├── chat/index.tsx
 │   ├── login/index.tsx
 │   ├── register/index.tsx
 │   ├── profile/index.tsx
-│   ├── _app.tsx                # App wrapper (QueryClient, ThemeProvider, SessionProvider)
+│   ├── _app.tsx                # Session, query and toast providers
 │   └── api/
 │       └── auth/[...nextauth].ts  # NextAuth catch-all route
 │
@@ -143,21 +143,12 @@ badminton-econ-app/
 │   └── common/ErrorBoundary.tsx
 │
 ├── hooks/                      # Custom React Query hooks
-│   ├── useGetRacket.ts
-│   ├── useGetRacketbyId.ts
-│   ├── useGetShoes.ts
-│   ├── useGetShoesbyId.ts
-│   ├── useGetShuttlecocks.ts
-│   ├── useGetShuttlecockbyId.ts
-│   ├── useGetCart.ts           # Polls every 5s + refetches on window focus
+│   ├── useCatalog.ts          # Lists and shared product detail queries
+│   ├── useBag.ts               # Cart queries and updates
 │   ├── useGetUser.ts
-│   ├── useAddToCart.ts
-│   ├── useRemoveCart.ts
-│   ├── useUpdateCartQuantity.ts
 │   └── useSearchProduct.ts
 │
-├── context/context.tsx         # CheckoutContext (wraps Zustand store)
-├── stores/useSelectedCart.ts   # Zustand store — persisted to localStorage
+├── stores/                     # Browser-local wishlist and checkout selection
 │
 ├── lib/
 │   ├── auth.ts                 # NextAuth config (providers, callbacks)
@@ -170,7 +161,7 @@ badminton-econ-app/
 ├── icons/                      # SVG icon components
 ├── styles/globals.css          # Tailwind base, visual tokens and motion
 │
-├── backend/                    # Backend submodule (Express/NestJS)
+├── backend/                    # Retired NestJS implementation
 ├── .husky/                     # Git hooks (pre-commit lint, commitlint)
 ├── .github/                    # GitHub Actions CI
 ├── next.config.js
@@ -193,7 +184,10 @@ badminton-econ-app/
 | `/shuttlecock` | `pages/shuttlecock/index.tsx` | Shuttlecock listing |
 | `/shuttlecock/[shuttlecockid]` | `pages/shuttlecock/[shuttlecockid]/index.tsx` | Shuttlecock detail |
 | `/cart` | `pages/cart/index.tsx` | Cart items, quantity controls, proceed to checkout |
-| `/checkout` | `pages/checkout/index.tsx` | Order review, shipping form, payment method |
+| `/checkout` | `pages/checkout/index.tsx` | Review delivery and place a cash order |
+| `/orders` | `pages/orders.tsx` | Receipts, tracking and cancellation |
+| `/admin/orders` | `pages/admin/orders.tsx` | Packing, tracking and delivery |
+| `/admin/inventory` | `pages/admin/inventory.tsx` | Update stock by product or size |
 | `/chat` | `pages/chat/index.tsx` | AI chat assistant with product cards in responses |
 | `/login` | `pages/login/index.tsx` | Credentials + Google/GitHub OAuth |
 | `/register` | `pages/register/index.tsx` | New user registration |
@@ -235,41 +229,16 @@ All product and cart data is owned by React Query. Cache settings per domain:
 | Data | `staleTime` | `refetchInterval` |
 |---|---|---|
 | Products (rackets, shoes, shuttlecocks) | 5 minutes | — |
-| Shopping cart | 0 (always fresh) | 5 seconds |
+| Shopping cart | 30 seconds | Refetch on mount |
 
-Mutations (`useAddToCart`, `useRemoveCart`, `useUpdateCartQuantity`) invalidate the `cart` query key on success so the UI updates immediately.
+`useChangeBag` reloads the current account’s cart after each change.
 
 ### 2. Zustand — Persistent Client State
 
-**File:** `stores/useSelectedCart.ts`
-
-Stores which cart items the user has *selected* for checkout (checkboxes). Persisted to `localStorage` under the key `'selected-cart'` so selections survive a hard refresh.
-
-```typescript
-interface SelectedCartState {
-  selectedItems: CartItem[];
-  toggleItem: (item: CartItem) => void;
-  clearItems: () => void;
-  setLastVisitedRoute: (route: string) => void;
-}
-```
-
-### 3. Context API — Checkout Business Logic
-
-**File:** `context/context.tsx`
-
-`CheckoutContext` wraps the Zustand store and exposes higher-level helpers used across checkout pages:
-
-```typescript
-{
-  checkoutItems: CartItem[];
-  addCheckoutItem: (item: CartItem) => void;
-  removeCheckoutItem: (productId: string) => void;
-  clearCheckoutItems: () => void;
-  getCheckoutTotal: () => number;
-  isInCheckout: (productId: string) => boolean;
-}
-```
+The wishlist saves category and product ID pairs in this browser. Saved
+products use the same detail query as the catalog. Checkout selection saves
+cart line IDs per customer. The bag and checkout both use the current cart
+query to determine quantities and subtotals.
 
 ---
 
@@ -313,38 +282,17 @@ session.user = {
 
 ## Data Fetching with React Query
 
-All hooks follow the same pattern. Example from `useGetRacket.ts`:
-
-```typescript
-export const useGetRacket = (filters: RacketFilters) => {
-  return useQuery({
-    queryKey: ['racket', filters],     // Re-fetches automatically when filters change
-    queryFn: async () => {
-      const { data } = await axios.get(`${BACKEND_URL}/rackets?${buildQueryString(filters)}`)
-      return { data: data.data, total: data.total }
-    },
-    staleTime: 1000 * 60 * 5,         // Cached for 5 minutes
-  })
-}
-```
-
-Filters come from component-level state and are passed as URL query params. Changing a filter updates the `queryKey`, triggering a new fetch automatically.
-
-**Available hooks:**
+The catalog reads filters from the URL. Each category and filter combination
+has a separate cache entry. Comparing products reuses the product detail cache.
+See the [commerce plan](docs/COMMERCE.md) for ownership and order rollout.
 
 ```
-useGetRacket(filters)           → { data: Racket[], total: number }
-useGetRacketbyId(id)            → Racket
-useGetShoes(filters)            → { data: Shoes[], total: number }
-useGetShoesbyId(id)             → Shoes
-useGetShuttlecocks(filters)     → { data: Shuttlecock[], total: number }
-useGetShuttlecockbyId(id)       → Shuttlecock
-useGetCart(userId)              → CartItem[]   (polls every 5s)
+useCatalog('racket', { page: 1, limit: 12 }) → { data: CatalogEntry[], total: number }
+useProductDetail({ category, id }) → Product detail or null
+useGetCart(userId)              → Cart or null
 useGetUser(userId)              → User
 
-useAddToCart()                  → mutation
-useRemoveCart()                 → mutation
-useUpdateCartQuantity()         → mutation
+useChangeBag(userId)            → add, update or remove a bag line
 useSearchProduct(query)         → SearchResult[]
 ```
 
@@ -482,11 +430,10 @@ This repo uses **commitlint** + **Husky**:
 
 ### Adding a new product category
 
-1. Create hooks in `hooks/` following the `useGetRacket.ts` pattern
-2. Add a page under `pages/<category>/index.tsx` and `[id]/index.tsx`
-3. Create a sidebar filter component in `components/sidebar/`
-4. Add a product card in `components/card/`
-5. Register the category in `constants/` and update the navbar
+1. Define labels, filters and specifications in `lib/catalog.ts`.
+2. Map the category to its Express endpoint in `hooks/useCatalog.ts`.
+3. Use `CatalogPage` and `DetailPage` in the category routes. Check the detail ID parameter matches the route.
+4. Test list, comparison and detail responses in `tests/storefront/`.
 
 ### Adding a new AI tool
 

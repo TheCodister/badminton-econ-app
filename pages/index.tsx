@@ -1,11 +1,7 @@
-import {
-  categories,
-  categoryKeys,
-  type CatalogEntry,
-} from '@/components/store/catalog'
+import { categories, categoryKeys } from '@/lib/catalog'
 import { ProductTile } from '@/components/store/ProductTile'
 import { usePublishedDiscovery } from '@/hooks/useCatalogDiscovery'
-import useGetRacket from '@/hooks/useGetRacket'
+import { useCatalog } from '@/hooks/useCatalog'
 import {
   ArrowDownRight,
   ArrowRight,
@@ -62,8 +58,8 @@ function Arena() {
 }
 
 function RacketShelf() {
-  const query = useGetRacket({ limit: 4 })
-  const products: CatalogEntry[] = query.data?.data ?? []
+  const query = useCatalog('racket', { limit: 4 })
+  const products = query.data?.data ?? []
   return (
     <section
       className="store-section page-shell"

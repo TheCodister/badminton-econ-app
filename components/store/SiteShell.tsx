@@ -1,7 +1,16 @@
 import ErrorBoundary from '@/components/common/ErrorBoundary'
-import { useGetCart } from '@/hooks/useGetCart'
+import { useGetCart } from '@/hooks/useBag'
 import useSearchProduct from '@/hooks/useSearchProduct'
-import { Menu, Search, ShoppingBag, UserRound, X, Zap } from 'lucide-react'
+import { useWishlist } from '@/stores/useWishlist'
+import {
+  Heart,
+  Menu,
+  Search,
+  ShoppingBag,
+  UserRound,
+  X,
+  Zap,
+} from 'lucide-react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -12,7 +21,7 @@ import {
   money,
   productHref,
   type CatalogProduct,
-} from './catalog'
+} from '@/lib/catalog'
 
 const nav = categoryKeys.map((key) => ({
   href: `/${key}`,
@@ -93,9 +102,10 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const { data: session } = useSession()
   const { data } = useGetCart(session?.user.id ?? '')
   const count = (data?.cart_items ?? []).reduce(
-    (total: number, item: { quantity: number }) => total + item.quantity,
+    (total, item) => total + item.quantity,
     0,
   )
+  const savedCount = useWishlist((state) => state.items.length)
   const [panel, setPanel] = useState<'search' | 'menu' | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -158,6 +168,25 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               aria-label={session ? 'My account' : 'Sign in'}
             >
               <UserRound size={20} />
+            </Link>
+            <Link
+              className="icon-button"
+              href="/wishlist"
+              aria-label={
+                savedCount
+                  ? `Wishlist, ${savedCount} saved ${savedCount === 1 ? 'item' : 'items'}`
+                  : 'Wishlist'
+              }
+              aria-current={
+                router.pathname === '/wishlist' ? 'page' : undefined
+              }
+            >
+              <Heart size={20} aria-hidden />
+              {savedCount > 0 && (
+                <span aria-hidden className="cart-count">
+                  {savedCount}
+                </span>
+              )}
             </Link>
             <Link
               className="icon-button"
